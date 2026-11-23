@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Belek Emlak - Antalya Kiralık Konut İlanları</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top-bar">
+    <div class="container top-bar-inner">
+      <a class="logo" href="#" onclick="goHome(); return false;">Nasibinden.com</a>
+
+      <form class="search-box" onsubmit="searchListings(event)">
+        <input type="text" id="searchInput" placeholder="Kelime, ilan no veya mahalle ile ara">
+        <button type="submit">Ara</button>
+      </form>
+
+      <nav class="user-menu">
+        <button class="link-button" onclick="showFavorites()">☆ Favorilerim (<span id="favoriteCount">0</span>)</button>
+        <button class="link-button" onclick="listRentals()">Kiralamalarım</button>
+        <button class="link-button" onclick="showDemoMessage('Giriş Yap')">Giriş Yap</button>
+        <button class="link-button" onclick="showDemoMessage('Hesap Aç')">Hesap Aç</button>
+        <button class="post-button" onclick="openListingModal()">Ücretsiz İlan Ver</button>
+      </nav>
+    </div>
+  </header>
+
+  <nav class="category-tabs">
+    <div class="container">
+      <button id="estateTab" onclick="openEstateList()">🏠 Emlak</button>
+      <button id="vehicleTab" onclick="showVehicleView()">🚗 Vasıta</button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div id="breadcrumb" class="breadcrumb"></div>
+
+    <section id="homeView">
+      <div id="homeErrorBox" class="alert alert-error hidden"></div>
+      <div id="homeLoadingBox" class="loading-box">
+        <span class="spinner"></span> İlanlar yükleniyor...
+      </div>
+
+      <div class="home-layout">
+        <aside class="sidebar home-sidebar">
+          <div class="sidebar-block">
+            <h3>🏠 Emlak</h3>
+            <ul id="homeEstateCategories" class="category-list"></ul>
+          </div>
+          <div class="sidebar-block">
+            <h3>🚗 Vasıta</h3>
+            <ul id="homeVehicleCategories" class="category-list"></ul>
+          </div>
+          <div class="sidebar-block">
+            <h3>Hızlı Erişim</h3>
+            <ul class="category-list">
+              <li><button onclick="showFavorites()">☆ Favorilerim</button></li>
+              <li><button onclick="listRentals()">Kiralamalarım</button></li>
+              <li><button onclick="openListingModal()">Ücretsiz İlan Ver</button></li>
+            </ul>
+          </div>
+        </aside>
+
+        <div class="home-main">
+          <section class="home-section">
+            <div class="home-section-header">
+              <h2>Anasayfa Vitrini</h2>
+              <span class="muted small">Öne çıkan ve en yeni ilanlar</span>
+            </div>
+            <div id="homeShowcase" class="showcase-grid"></div>
+          </section>
+
+          <div class="home-columns">
+            <section class="home-section">
+              <div class="home-section-header urgent-header">
+                <h2>⚡ Acil Acil</h2>
+              </div>
+              <ul id="homeUrgent" class="compact-list"></ul>
+            </section>
+            <section class="home-section">
+              <div class="home-section-header drop-header">
+                <h2>⬇ Fiyatı Düşenler</h2>
+              </div>
+              <ul id="homePriceDrops" class="compact-list"></ul>
+            </section>
+          </div>
+
+          <section class="home-section">
+            <div class="home-section-header">
+              <h2>Son Gezdiğim İlanlar</h2>
+              <button id="clearRecentButton" class="text-button" onclick="onClearRecentlyViewed()">Geçmişi Temizle</button>
+            </div>
+            <div id="homeRecent"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section id="listView" class="list-layout hidden">
+      <aside class="sidebar">
+        <div class="sidebar-block">
+          <h3>Kategoriler</h3>
+          <ul id="categoryList" class="category-list"></ul>
+        </div>
+
+        <div class="sidebar-block">
+          <h3>Adres</h3>
+          <div class="muted small">İl: Antalya</div>
+          <select id="districtFilter">
+            <option value="">Tüm İlçeler</option>
+          </select>
+        </div>
+
+        <div class="sidebar-block">
+          <h3>Fiyat</h3>
+          <div class="price-range">
+            <input type="number" id="minPrice" placeholder="min TL" min="0">
+            <input type="number" id="maxPrice" placeholder="max TL" min="0">
+          </div>
+        </div>
+
+        <div class="sidebar-block">
+          <h3>Oda Sayısı</h3>
+          <div id="roomFilter"></div>
+        </div>
+
+        <div class="sidebar-block">
+          <h3>Eşya Durumu</h3>
+          <label class="checkbox-line"><input type="checkbox" id="furnishedFilter"> Sadece eşyalı</label>
+        </div>
+
+        <button class="primary-button full" onclick="applyFilters()">Ara</button>
+        <button class="text-button full" onclick="clearFilters()">Filtreleri Temizle</button>
+      </aside>
+
+      <div class="results">
+        <div class="results-header">
+          <div>
+            <h1 id="resultTitle">Antalya Kiralık Konut İlanları</h1>
+            <p id="resultSummary" class="muted"></p>
+          </div>
+          <div class="results-tools">
+            <button class="outline-button filter-toggle" onclick="toggleFilters('listView')">⚙ Filtrele</button>
+            <div class="view-toggle">
+              <button id="tableViewButton" class="active" onclick="setViewMode('table')">☰ Liste</button>
+              <button id="galleryViewButton" onclick="setViewMode('gallery')">▦ Galeri</button>
+              <button id="mapViewButton" onclick="setViewMode('map')">🗺 Harita</button>
+            </div>
+            <select id="pageSizeSelect" onchange="applyFilters()" title="Sayfa başına ilan">
+              <option value="10">Sayfada 10 ilan</option>
+              <option value="20">Sayfada 20 ilan</option>
+              <option value="50">Sayfada 50 ilan</option>
+            </select>
+            <select id="sortSelect" onchange="applyFilters()">
+              <option value="dateDesc">Tarih: Önce en yeni</option>
+              <option value="priceAsc">Fiyat: Önce en düşük</option>
+              <option value="priceDesc">Fiyat: Önce en yüksek</option>
+              <option value="sizeDesc">m²: Önce en büyük</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="errorBox" class="alert alert-error hidden"></div>
+        <div id="loadingBox" class="loading-box">
+          <span class="spinner"></span> İlanlar yükleniyor...
+        </div>
+        <div id="listingContainer"></div>
+      </div>
+    </section>
+
+    <section id="detailView" class="hidden"></section>
+    <section id="rentalsView" class="hidden"></section>
+
+    <section id="vehicleView" class="list-layout hidden">
+      <aside class="sidebar">
+        <div class="sidebar-block">
+          <h3>Marka</h3>
+          <ul id="brandList" class="category-list"></ul>
+        </div>
+
+        <div class="sidebar-block">
+          <h3>Fiyat</h3>
+          <div class="price-range">
+            <input type="number" id="vehicleMinPrice" placeholder="min TL" min="0">
+            <input type="number" id="vehicleMaxPrice" placeholder="max TL" min="0">
+          </div>
+        </div>
+
+        <div class="sidebar-block">
+          <h3>Yıl</h3>
+          <div class="price-range">
+            <input type="number" id="minYear" placeholder="min" min="1950">
+            <input type="number" id="maxYear" placeholder="max" min="1950">
+          </div>
+        </div>
+
+        <div class="sidebar-block">
+          <h3>Yakıt</h3>
+          <div id="fuelFilter"></div>
+        </div>
+
+        <div class="sidebar-block">
+          <h3>Vites</h3>
+          <div id="gearFilter"></div>
+        </div>
+
+        <button class="primary-button full" onclick="applyVehicleFilters()">Ara</button>
+        <button class="text-button full" onclick="clearVehicleFilters()">Filtreleri Temizle</button>
+      </aside>
+
+      <div class="results">
+        <div class="results-header">
+          <div>
+            <h1 id="vehicleResultTitle">Satılık Otomobil İlanları</h1>
+            <p id="vehicleResultSummary" class="muted"></p>
+          </div>
+          <div class="results-tools">
+            <button class="outline-button filter-toggle" onclick="toggleFilters('vehicleView')">⚙ Filtrele</button>
+            <select id="vehiclePageSizeSelect" onchange="applyVehicleFilters()" title="Sayfa başına ilan">
+              <option value="10">Sayfada 10 ilan</option>
+              <option value="20">Sayfada 20 ilan</option>
+              <option value="50">Sayfada 50 ilan</option>
+            </select>
+            <select id="vehicleSortSelect" onchange="applyVehicleFilters()">
+              <option value="dateDesc">Tarih: Önce en yeni</option>
+              <option value="priceAsc">Fiyat: Önce en düşük</option>
+              <option value="priceDesc">Fiyat: Önce en yüksek</option>
+              <option value="yearDesc">Yıl: Önce en yeni</option>
+              <option value="kmAsc">KM: Önce en düşük</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="vehicleErrorBox" class="alert alert-error hidden"></div>
+        <div id="vehicleLoadingBox" class="loading-box hidden">
+          <span class="spinner"></span> Vasıta ilanları yükleniyor...
+        </div>
+        <div id="vehicleContainer"></div>
+      </div>
+    </section>
+
+    <section id="vehicleDetailView" class="hidden"></section>
+
+    <details class="log-panel">
+      <summary>İşlem Kayıtları</summary>
+      <pre id="output"></pre>
+    </details>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-columns">
+      <div>
+        <h4>Kurumsal</h4>
+        <button class="link-button" onclick="showDemoMessage('Hakkımızda')">Hakkımızda</button>
+        <button class="link-button" onclick="showDemoMessage('İletişim')">İletişim</button>
+      </div>
+      <div>
+        <h4>Hizmetlerimiz</h4>
+        <button class="link-button" onclick="openListingModal()">Ücretsiz İlan Ver</button>
+        <button class="link-button" onclick="showDemoMessage('Değerleme')">Değerleme</button>
+      </div>
+      <div>
+        <h4>Gizlilik ve Kullanım</h4>
+        <button class="link-button" onclick="showDemoMessage('Kullanım Koşulları')">Kullanım Koşulları</button>
+        <button class="link-button" onclick="showDemoMessage('KVKK')">Kişisel Verilerin Korunması</button>
+      </div>
+      <div>
+        <h4>Belek Emlak</h4>
+        <p>Belek Mh. Atatürk Cd. No: 12<br>Serik / Antalya<br>0242 123 45 67</p>
+      </div>
+    </div>
+    <div class="container footer-note">© 2026 Belek Emlak · Bu site bir eğitim projesidir, ilanlar örnek verilerdir. Fotoğraflar: Unsplash ve Wikimedia Commons (lisans bilgileri ilan detayında).</div>
+  </footer>
+
+  <div id="listingModal" class="modal hidden" onclick="if (event.target === this) closeListingModal()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>Ücretsiz İlan Ver</h2>
+        <button class="close-button" onclick="closeListingModal()">✕</button>
+      </div>
+      <form id="listingForm" novalidate onsubmit="submitListing(event)">
+        <label for="listingTitle">İlan Başlığı</label>
+        <input type="text" id="listingTitle" placeholder="Örn: Lara'da denize yakın 2+1 daire">
+
+        <div class="form-row">
+          <div>
+            <label for="listingType">Emlak Tipi</label>
+            <select id="listingType"></select>
+          </div>
+          <div>
+            <label for="listingRooms">Oda Sayısı</label>
+            <select id="listingRooms"></select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div>
+            <label for="listingDistrict">İlçe</label>
+            <select id="listingDistrict"></select>
+          </div>
+          <div>
+            <label for="listingNeighborhood">Mahalle</label>
+            <input type="text" id="listingNeighborhood" placeholder="Örn: Liman Mh.">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div>
+            <label for="listingRent">Aylık Kira (TL)</label>
+            <input type="number" id="listingRent" min="0">
+          </div>
+          <div>
+            <label for="listingSize">m² (Brüt)</label>
+            <input type="number" id="listingSize" min="0">
+          </div>
+        </div>
+
+        <label class="checkbox-line"><input type="checkbox" id="listingFurnished"> Eşyalı</label>
+
+        <div id="listingError" class="alert alert-error hidden"></div>
+        <button type="submit" id="publishButton" class="primary-button full">İlanı Yayınla</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="shareModal" class="modal hidden" onclick="if (event.target === this) closeShareModal()">
+    <div class="modal-box small-modal">
+      <div class="modal-header">
+        <h2>İlanı Paylaş</h2>
+        <button class="close-button" onclick="closeShareModal()">✕</button>
+      </div>
+      <label for="shareLink">İlan linki</label>
+      <div class="share-link-row">
+        <input type="text" id="shareLink" readonly>
+        <button class="primary-button" onclick="copyShareLink()">Kopyala</button>
+      </div>
+      <div class="share-buttons">
+        <a id="shareWhatsapp" class="share-button whatsapp" target="_blank" rel="noopener">WhatsApp</a>
+        <a id="shareX" class="share-button x" target="_blank" rel="noopener">X (Twitter)</a>
+        <a id="shareFacebook" class="share-button facebook" target="_blank" rel="noopener">Facebook</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="reportModal" class="modal hidden" onclick="if (event.target === this) closeReportModal()">
+    <div class="modal-box small-modal">
+      <div class="modal-header">
+        <h2>İlanı Şikayet Et</h2>
+        <button class="close-button" onclick="closeReportModal()">✕</button>
+      </div>
+      <p class="muted">İlan No: <strong id="reportListingNo"></strong></p>
+      <form id="reportForm" novalidate onsubmit="submitReport(event)">
+        <label class="checkbox-line"><input type="radio" name="reportReason" value="Yanlış kategori"> Yanlış kategori</label>
+        <label class="checkbox-line"><input type="radio" name="reportReason" value="Fiyat yanlış"> Fiyat yanlış</label>
+        <label class="checkbox-line"><input type="radio" name="reportReason" value="Sahte ilan"> Sahte / dolandırıcılık şüphesi</label>
+        <label class="checkbox-line"><input type="radio" name="reportReason" value="Satıldı/Kiralandı"> Satıldı / kiralandı</label>
+        <label class="checkbox-line"><input type="radio" name="reportReason" value="Diğer"> Diğer</label>
+        <label for="reportNote">Açıklama</label>
+        <textarea id="reportNote" rows="3" placeholder="İsteğe bağlı, 'Diğer' seçildiyse zorunlu"></textarea>
+        <div id="reportError" class="alert alert-error hidden"></div>
+        <button type="submit" id="reportSubmitButton" class="primary-button full">Şikayeti Gönder</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="compareModal" class="modal hidden" onclick="if (event.target === this) closeCompareModal()">
+    <div class="modal-box wide-modal">
+      <div class="modal-header">
+        <h2>Araç Karşılaştırma</h2>
+        <button class="close-button" onclick="closeCompareModal()">✕</button>
+      </div>
+      <div id="compareContent" class="compare-content"></div>
+    </div>
+  </div>
+
+  <div id="lightbox" class="lightbox hidden" onclick="if (event.target === this) closeLightbox()">
+    <button class="lightbox-close" onclick="closeLightbox()" title="Kapat (Esc)">✕</button>
+    <button id="lightboxPrev" class="lightbox-arrow prev" onclick="moveLightbox(-1)" title="Önceki (←)">‹</button>
+    <div class="lightbox-content">
+      <div id="lightboxImage" class="lightbox-image"></div>
+      <div class="lightbox-footer">
+        <span id="lightboxCounter"></span>
+        <span id="lightboxCaption"></span>
+      </div>
+    </div>
+    <button id="lightboxNext" class="lightbox-arrow next" onclick="moveLightbox(1)" title="Sonraki (→)">›</button>
+  </div>
+
+  <div id="compareBar" class="compare-bar hidden">
+    <div class="container compare-bar-inner">
+      <strong id="compareCount"></strong>
+      <div id="compareChips" class="compare-chips"></div>
+      <button class="primary-button" onclick="openCompareModal()">Karşılaştır</button>
+      <button class="text-button" onclick="clearCompare()">Temizle</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="property.js"></script>
+  <script src="storage.js"></script>
+  <script src="customer.js"></script>
+  <script src="rental.js"></script>
+  <script src="vehicle.js"></script>
+  <script src="listing-helpers.js"></script>
+  <script src="app.js"></script>
+  <script src="vehicle-page.js"></script>
+  <script src="detail-extras.js"></script>
+  <script src="vehicle-extras.js"></script>
+  <script src="map-view.js"></script>
+  <script src="home.js"></script>
+</body>
+</html>
