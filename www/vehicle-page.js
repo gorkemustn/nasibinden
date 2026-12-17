@@ -5,6 +5,7 @@ let selectedBrand = "Tümü";
 let vehicleSearchText = "";
 let vehiclesLoaded = false;
 let vehiclePage = 1;
+let lastVehicleResults = [];
 
 async function loadVehicles() {
   const loadingBox = document.getElementById("vehicleLoadingBox");
@@ -94,6 +95,7 @@ function applyVehicleFilters(resetPage = true) {
   }
   const sortKey = document.getElementById("vehicleSortSelect").value;
   const results = sortVehicles(filterVehicles(getVehicleCriteria()), sortKey);
+  lastVehicleResults = results;
   renderBrandList();
   renderVehicleSummary(results);
   renderVehicleTable(results);
@@ -152,7 +154,7 @@ function renderVehicleTable(results) {
         <td>${model}</td>
         <td class="col-title">
           <a href="#" onclick="return false;">${escapeHtml(title)}</a>
-          <div class="badge-line">${dopingBadges(vehicle)}</div>
+          <div class="badge-line">${dopingBadges(vehicle)}${quickViewButton("vehicle", no)}</div>
         </td>
         <td>${year}</td>
         <td class="nowrap">${km.toLocaleString("tr-TR")}</td>

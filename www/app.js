@@ -7,6 +7,7 @@ let viewMode = "table";
 let favoritesOnly = false;
 let searchText = "";
 let estatePage = 1;
+let lastEstateResults = [];
 
 const photoTemplate = ({ label, src, hue }, size = "") => {
   if (src) {
@@ -56,6 +57,7 @@ function showSection(sectionId) {
   }
   document.getElementById("estateTab").classList.toggle("active", ESTATE_SECTIONS.includes(sectionId));
   document.getElementById("vehicleTab").classList.toggle("active", sectionId.startsWith("vehicle"));
+  updateBottomNav(sectionId);
   window.scrollTo(0, 0);
 }
 
@@ -128,6 +130,7 @@ function applyFilters(resetPage = true) {
   }
   const sortKey = document.getElementById("sortSelect").value;
   const results = sortEstates(filterEstates(getCriteria()), sortKey);
+  lastEstateResults = results;
   renderCategories();
   renderSummary(results);
   renderListings(results);
@@ -217,7 +220,7 @@ function tableRowTemplate(estate) {
       <td class="col-photo">${photoTemplate(cover, "thumb")}</td>
       <td class="col-title">
         <a href="#" onclick="return false;">${escapeHtml(title)}</a> ${rentedBadge(available)}
-        <div class="badge-line">${dopingBadges(estate)}</div>
+        <div class="badge-line">${dopingBadges(estate)}${quickViewButton("estate", no)}</div>
       </td>
       <td>${squareMeters}</td>
       <td>${rooms}</td>
@@ -242,6 +245,7 @@ function galleryCardTemplate(estate) {
         <div class="gallery-card-footer">
           <span class="col-price">${priceWithDrop(monthlyRent, oldPrice)}</span>
           ${rentedBadge(available)}
+          ${quickViewButton("estate", no)}
           ${favoriteButton(no)}
         </div>
       </div>
@@ -265,6 +269,8 @@ function selectCategory(category) {
 function searchListings(event) {
   event.preventDefault();
   const text = document.getElementById("searchInput").value.trim();
+  rememberSearch(text);
+  hideSuggestions();
   const onVehiclePage = document.getElementById("vehicleTab").classList.contains("active");
   const onHomePage = !document.getElementById("homeView").classList.contains("hidden");
   const vehicleMatchesMore = onHomePage && countVehicleMatches(text) > countEstateMatches(text);
@@ -325,7 +331,10 @@ function showFavorites() {
 }
 
 function updateFavoriteCount() {
-  document.getElementById("favoriteCount").textContent = favorites.size;
+  document.querySelectorAll("[data-favorite-count]").forEach((element) => {
+    element.textContent = favorites.size;
+  });
+  document.getElementById("navFavoriteBadge").classList.toggle("hidden", favorites.size === 0);
 }
 
 function onFavoriteClick(event, no) {
