@@ -1,5 +1,7 @@
 # Nasibinden: Emlak ve Vasıta İlan Uygulaması
 
+🌐 **Canlı demo:** https://gorkemustn.github.io/nasibinden/
+
 Emlak ve vasıta ilanlarının listelendiği bir ilan uygulaması. Önce web uygulaması olarak yazıldı, sonra **Capacitor** ile Android uygulamasına dönüştürüldü (Mobil Programlama dersi vize projesi).
 
 📱 **APK:** [Releases](../../releases) sayfasından indirip Android telefona kurabilirsin.
